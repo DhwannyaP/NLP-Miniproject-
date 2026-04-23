@@ -3,6 +3,8 @@ import { usePackets } from "../context/PacketContext";
 import {
   AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, BarChart, Bar
 } from 'recharts';
+import { Search } from 'lucide-react';
+import { semanticSearch, SearchResult } from '../core/nlp/SemanticSearch';
 
 const ATTACK_COLORS: Record<string, string> = {
   DoS: '#ef4444',
@@ -55,8 +57,50 @@ export const AnalysisPanel: React.FC = () => {
     return ((packets.filter(p => p.is_anomaly).length / packets.length) * 100).toFixed(1);
   }, [packets]);
 
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [searchResults, setSearchResults] = React.useState<SearchResult[]>([]);
+
+  React.useEffect(() => {
+    if (searchQuery.trim().length > 0) {
+      setSearchResults(semanticSearch.search(searchQuery));
+    } else {
+      setSearchResults([]);
+    }
+  }, [searchQuery]);
+
   return (
     <div className="space-y-5">
+      {/* Semantic Search UI */}
+      <div className="bg-card border border-border rounded-lg p-5">
+        <div className="flex items-center gap-3 mb-4">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase">NLP Semantic Search</h3>
+            <span className="text-[10px] bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded-full font-mono uppercase">TF-IDF Vector Cosine Similarity</span>
+        </div>
+        <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+            <input 
+               type="text" 
+               placeholder="Search historical incidents in natural language (e.g. 'repeated failed logins from external IP')" 
+               value={searchQuery}
+               onChange={(e) => setSearchQuery(e.target.value)}
+               className="w-full bg-background border border-border rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+        </div>
+        {searchResults.length > 0 && (
+            <div className="space-y-3">
+                {searchResults.slice(0, 3).map((res, i) => (
+                    <div key={res.incident.id} className="text-sm border-l-2 border-primary pl-3 py-1">
+                        <div className="flex items-center justify-between">
+                            <span className="font-bold text-foreground">{res.incident.title}</span>
+                            <span className="text-[10px] text-muted-foreground font-mono bg-muted px-1.5 py-0.5 rounded">Similarity: {(res.score * 100).toFixed(1)}%</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">{res.incident.description}</p>
+                    </div>
+                ))}
+            </div>
+        )}
+      </div>
+
       {/* KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[

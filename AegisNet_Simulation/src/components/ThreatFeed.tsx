@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { textClassifier, ClassificationType } from '../core/nlp/TextClassifier';
+import { nerTagger } from '../core/nlp/NERTagger';
 import { ShieldAlert, Info, ShieldCheck } from 'lucide-react';
 
 interface ThreatPost {
@@ -79,9 +80,23 @@ export const ThreatFeed: React.FC = () => {
           posts.map(post => (
             <div key={post.id} className="text-xs border-b border-border/40 pb-2 last:border-0 hover:bg-muted/20 p-2 -mx-2 rounded transition-colors">
               <div className="flex items-start justify-between gap-3">
-                <p className="text-muted-foreground font-mono leading-relaxed mt-0.5 max-w-[80%]">
-                  "{post.text}"
-                </p>
+                <div className="text-muted-foreground font-mono leading-relaxed mt-0.5 max-w-[80%] flex flex-wrap gap-x-1 items-center">
+                  "
+                  {nerTagger.extractEntities(post.text).map((token, i) => (
+                    token.type === 'None' ? (
+                      <span key={i}>{token.text}</span>
+                    ) : (
+                      <span key={i} title={`NER Entity: ${token.type}`} className={`px-1 rounded text-[9px] font-bold uppercase tracking-wider ${
+                        token.type === 'Malware' ? 'bg-red-500/20 text-red-500 border border-red-500/30' :
+                        token.type === 'AttackVector' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' :
+                        'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                      }`}>
+                        {token.text}
+                      </span>
+                    )
+                  ))}
+                  "
+                </div>
                 <div className={`shrink-0 flex items-center gap-1.5 px-2 py-1 rounded border ${getStyle(post.classification)}`}>
                   {getIcon(post.classification)}
                   <span className="font-bold text-[10px] uppercase">{post.classification.replace('_', ' ')}</span>
